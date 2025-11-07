@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Currency Converter</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    .converter-container {
+      background: rgba(255, 255, 255, 0.3);
+      padding: 30px;
+      border-radius: 15px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      width: 400px;
+    }
+    h1 {
+      margin-bottom: 20px;
+      font-size: 24px;
+    }
+    .converter {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .converter select,
+    .converter input[type="number"],
+    .converter button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 5px;
+      font-size: 16px;
+      box-sizing: border-box;
+      appearance: none;
+    }
+    .converter button {
+      font-weight: bold;
+      background: #ff9800;
+      color: #fff;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+    .converter button:hover {
+      background: #e68900;
+    }
+    #result {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+    #last-updated {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #e0e0e0;
+    }
+    #rate-info {
+      margin-top: 10px;
+      font-size: 16px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="converter-container">
+    <h1>🌍 Live Currency Converter</h1>
+    <div class="converter">
+      <select id="fromCurrency"></select>
+      <input type="number" id="amount" placeholder="Enter amount" />
+      <select id="toCurrency"></select>
+      <button onclick="convertCurrency()">Convert</button>
+      <p id="result"></p>
+      <p id="rate-info"></p>
+      <p id="last-updated"></p>
+    </div>
+  </div>
+  <script>
+    const currencyNames = {
+      "AED": "United Arab Emirates Dirham",
+      "AFN": "Afghan Afghani",
+      "ALL": "Albanian Lek",
+      "AMD": "Armenian Dram",
+      "ANG": "Netherlands Antillean Guilder",
+      "AOA": "Angolan Kwanza",
+      "ARS": "Argentine Peso",
+      "AUD": "Australian Dollar",
+      "AWG": "Aruban Florin",
+      "AZN": "Azerbaijani Manat",
+      "BAM": "Bosnia-Herzegovina Convertible Mark",
+      "BDT": "Bangladeshi Taka",
+      "BGN": "Bulgarian Lev",
+      "BHD": "Bahraini Dinar",
+      "BIF": "Burundian Franc",
+      "BND": "Brunei Dollar",
+      "BOB": "Bolivian Boliviano",
+      "BRL": "Brazilian Real",
+      "BTN": "Bhutanese Ngultrum",
+      "BWP": "Botswana Pula",
+      "BYN": "Belarusian Ruble",
+      "CAD": "Canadian Dollar",
+      "CHF": "Swiss Franc",
+      "CLP": "Chilean Peso",
+      "CNY": "Chinese Yuan",
+      "COP": "Colombian Peso",
+      "CRC": "Costa Rican Colón",
+      "CZK": "Czech Koruna",
+      "DKK": "Danish Krone",
+      "DZD": "Algerian Dinar",
+      "EGP": "Egyptian Pound",
+      "EUR": "Euro",
+      "GBP": "British Pound",
+      "GHS": "Ghanaian Cedi",
+      "HKD": "Hong Kong Dollar",
+      "HUF": "Hungarian Forint",
+      "IDR": "Indonesian Rupiah",
+      "ILS": "Israeli New Shekel",
+      "INR": "Indian Rupees",
+      "IQD": "Iraqi Dinar",
+      "IRR": "Iranian Rial",
+      "ISK": "Icelandic Króna",
+      "JMD": "Jamaican Dollar",
+      "JOD": "Jordanian Dinar",
+      "JPY": "Japanese Yen",
+      "KES": "Kenyan Shilling",
+      "KRW": "South Korean Won",
+      "KWD": "Kuwaiti Dinar",
+      "LKR": "Sri Lankan Rupee",
+      "MAD": "Moroccan Dirham",
+      "MXN": "Mexican Peso",
+      "MYR": "Malaysian Ringgit",
+      "NOK": "Norwegian Krone",
+      "NZD": "New Zealand Dollar",
+      "OMR": "Omani Rial",
+      "PHP": "Philippine Peso",
+      "PKR": "Pakistani Rupee",
+      "PLN": "Polish Złoty",
+      "QAR": "Qatari Rial",
+      "RON": "Romanian Leu",
+      "RUB": "Russian Ruble",
+      "SAR": "Saudi Riyal",
+      "SEK": "Swedish Krona",
+      "SGD": "Singapore Dollar",
+      "THB": "Thai Baht",
+      "TRY": "Turkish Lira",
+      "TWD": "New Taiwan Dollar",
+      "UAH": "Ukrainian Hryvnia",
+      "USD": "United States Dollar",
+      "VND": "Vietnamese Đồng",
+      "ZAR": "South African Rand"
+    };
+
+    function formatRounded(value) {
+      if (value >= 1e6) return '~' + (value / 1e6).toFixed(1) + 'M';
+      if (value >= 1e3) return '~' + (value / 1e3).toFixed(1) + 'K';
+      return '~' + value.toFixed(2);
+    }
+
+    async function convertCurrency() {
+      const fromCurrency = document.getElementById("fromCurrency").value;
+      const toCurrency = document.getElementById("toCurrency").value;
+      const amount = document.getElementById("amount").value;
+      if (!amount) return;
+      try {
+        const response = await fetch(`https://api.exchangerate-api.com/v4/latest/${fromCurrency}`);
+        const data = await response.json();
+        const rate = data.rates[toCurrency];
+        const convertedAmount = amount * rate;
+        document.getElementById("result").innerHTML = `Exact: ${convertedAmount.toFixed(2)} ${toCurrency} | Rounded: ${formatRounded(convertedAmount)} ${toCurrency}`;
+        document.getElementById("rate-info").innerHTML = `💱 1 ${fromCurrency} = ${rate} ${toCurrency}`;
+        document.getElementById("last-updated").innerText = `📅 Rates last updated on: ${data.date}`;
+      } catch (error) {
+        document.getElementById("result").innerHTML = "⚠️ Conversion failed. Please try again later.";
+        document.getElementById("rate-info").innerText = "";
+        document.getElementById("last-updated").innerText = "";
+      }
+    }
+
+    function populateCurrencies() {
+      const fromDropdown = document.getElementById("fromCurrency");
+      const toDropdown = document.getElementById("toCurrency");
+      Object.entries(currencyNames).forEach(([code, name]) => {
+        const optionFrom = new Option(`${code} - ${name}`, code);
+        const optionTo = new Option(`${code} - ${name}`, code);
+        fromDropdown.appendChild(optionFrom);
+        toDropdown.appendChild(optionTo);
+      });
+      fromDropdown.value = "USD";
+      toDropdown.value = "INR";
+    }
+
+    populateCurrencies();
+  </script>
+</body>
+</html>
